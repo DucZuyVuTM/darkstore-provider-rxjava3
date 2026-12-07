@@ -1,0 +1,143 @@
+services:
+  # ===================== PostgreSQL =====================
+  postgres:
+    image: postgres:16-alpine
+    container_name: postgres
+    environment:
+      POSTGRES_USER: ${DB_USER:-admin}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-admin}
+      POSTGRES_DB: ${DB_NAME:-darkstore}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-admin} -d ${DB_NAME:-darkstore}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - backend
+    restart: unless-stopped
+
+  # ===================== Traefik =====================
+  traefik:
+    image: traefik:v3.4
+    container_name: traefik
+    command:
+      - "--configFile=/etc/traefik/traefik-static.yaml"
+    ports:
+      - "80:80"
+      - "8080:8080"
+    volumes:
+      - ./traefik-config/traefik-static.yaml:/etc/traefik/traefik-static.yaml:ro
+      - ./traefik-config/traefik-dynamic.yaml:/etc/traefik/config/traefik-dynamic.yaml:ro
+    networks:
+      - frontend
+      - backend
+    depends_on:
+      order-service-1:
+        condition: service_started
+      order-service-2:
+        condition: service_started
+      delivery-service-1:
+        condition: service_started
+      delivery-service-2:
+        condition: service_started
+    restart: unless-stopped
+
+  # ===================== Order Service (2 instances for load balancing) =====================
+  order-service-1:
+    build:
+      context: .
+      dockerfile: order-service/Dockerfile
+    container_name: order-service-1
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/darkstore
+      DB_USERNAME: ${DB_USER:-admin}
+      DB_PASSWORD: ${DB_PASSWORD:-admin}
+      SERVER_INSTANCE_ID: order-service-1
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - frontend
+      - backend
+    restart: unless-stopped
+
+  order-service-2:
+    build:
+      context: .
+      dockerfile: order-service/Dockerfile
+    container_name: order-service-2
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/darkstore
+      DB_USERNAME: ${DB_USER:-admin}
+      DB_PASSWORD: ${DB_PASSWORD:-admin}
+      SERVER_INSTANCE_ID: order-service-2
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - frontend
+      - backend
+    restart: unless-stopped
+
+  # ===================== Delivery Service (2 instances for load balancing) =====================
+  delivery-service-1:
+    build:
+      context: .
+      dockerfile: delivery-service/Dockerfile
+    container_name: delivery-service-1
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/darkstore
+      DB_USERNAME: ${DB_USER:-admin}
+      DB_PASSWORD: ${DB_PASSWORD:-admin}
+      ORDER_SERVICE_URL: http://order-service:8081
+      INSTANCE_ID: delivery-service-1
+    depends_on:
+      postgres:
+        condition: service_healthy
+      order-service-1:
+        condition: service_started
+      order-service-2:
+        condition: service_started
+    networks:
+      - frontend
+      - backend
+    restart: unless-stopped
+
+  delivery-service-2:
+    build:
+      context: .
+      dockerfile: delivery-service/Dockerfile
+    container_name: delivery-service-2
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/darkstore
+      DB_USERNAME: ${DB_USER:-admin}
+      DB_PASSWORD: ${DB_PASSWORD:-admin}
+      ORDER_SERVICE_URL: http://order-service:8081
+      INSTANCE_ID: delivery-service-2
+    depends_on:
+      postgres:
+        condition: service_healthy
+      order-service-1:
+        condition: service_started
+      order-service-2:
+        condition: service_started
+    networks:
+      - frontend
+      - backend
+    restart: unless-stopped
+
+# ===================== Volumes =====================
+volumes:
+  postgres_data:
+
+# ===================== Networks =====================
+networks:
+  frontend:
+    driver: bridge
+  backend:
+    driver: bridge
