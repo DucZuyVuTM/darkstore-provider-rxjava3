@@ -1,14 +1,18 @@
 package com.sbt.bcamp.order.service;
 
+import com.sbt.bcamp.order.client.SupplierClient;
+import com.sbt.bcamp.order.client.SupplierClient.StockCheckResponse;
+import com.sbt.bcamp.order.dto.OrderRequest;
 import com.sbt.bcamp.order.entity.GoodsList;
 import com.sbt.bcamp.order.entity.Order;
-import com.sbt.bcamp.order.entity.OrderStatus;
 import com.sbt.bcamp.order.repository.GoodsListRepository;
 import com.sbt.bcamp.order.repository.OrderRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
 import java.util.List;
 
 @Service
@@ -17,6 +21,7 @@ public class OrderService {
 
     private final OrderRepository orderRepository;
     private final GoodsListRepository goodsListRepository;
+    private final SupplierClient supplierClient;
 
     public List<Order> findAll() {
         List<Order> orders = new java.util.ArrayList<>();
@@ -29,13 +34,28 @@ public class OrderService {
                 .orElseThrow(() -> new RuntimeException("Order not found with id: " + id));
     }
 
-    public Order create(Order order) {
-        if (order.getStatus() == null) {
-            order.setStatus(OrderStatus.SUBMITTED);
+    public Order create(OrderRequest request) {
+        if (request.goodId() != null && request.quantity() != null) {
+            StockCheckResponse stockResponse;
+            try {
+                stockResponse = supplierClient.checkStock(request.goodId(), request.quantity());
+            } catch (Exception e) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                        "Cannot connect to Supplier Service", e);
+            }
+
+            if (stockResponse == null || !stockResponse.isAvailable()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Insufficient stock for the item!");
+            }
         }
-        if (order.getCreatedAt() == null) {
-            order.setCreatedAt(LocalDateTime.now());
-        }
+
+        Order order = new Order();
+        order.setId(request.id());
+        order.setDarkstoreId(request.darkstoreId());
+        order.setStatus(request.status());
+        order.setCreatedAt(request.createdAt());
+        
         return orderRepository.save(order);
     }
 

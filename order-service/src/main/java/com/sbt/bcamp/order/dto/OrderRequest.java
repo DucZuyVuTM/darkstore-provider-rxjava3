@@ -8,5 +8,7 @@ public record OrderRequest(
         Integer id,
         Integer darkstoreId,
         OrderStatus status,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        Long goodId,
+        Integer quantity
 ) {}

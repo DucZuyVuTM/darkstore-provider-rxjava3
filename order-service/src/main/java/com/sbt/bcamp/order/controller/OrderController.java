@@ -38,13 +38,8 @@ public class OrderController {
 
     @PostMapping
     public ResponseEntity<Order> createOrder(@RequestBody OrderRequest request) {
-        Order order = new Order();
-        order.setId(request.id());
-        order.setDarkstoreId(request.darkstoreId());
-        order.setStatus(request.status());
-        order.setCreatedAt(request.createdAt());
-        Order created = orderService.create(order);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+        Order createdOrder = orderService.create(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(createdOrder);
     }
 
     @PutMapping("/{id}")

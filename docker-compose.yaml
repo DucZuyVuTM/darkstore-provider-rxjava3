@@ -1,22 +1,61 @@
 services:
-  # ===================== PostgreSQL =====================
-  postgres:
+  # ===================== Databases =====================
+  order-db:
     image: postgres:16-alpine
-    container_name: postgres
+    container_name: order-db
     environment:
-      POSTGRES_USER: ${DB_USER:-admin}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-admin}
-      POSTGRES_DB: ${DB_NAME:-darkstore}
+      POSTGRES_USER: ${DB_USER:-order_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-order_pass}
+      POSTGRES_DB: orders_db
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - order_db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-admin} -d ${DB_NAME:-darkstore}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-order_user} -d orders_db"]
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 30s
+    networks:
+      - backend
+    restart: unless-stopped
+
+  delivery-db:
+    image: postgres:16-alpine
+    container_name: delivery-db
+    environment:
+      POSTGRES_USER: ${DB_USER:-delivery_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-delivery_pass}
+      POSTGRES_DB: deliveries_db
+    ports:
+      - "5434:5432"
+    volumes:
+      - delivery_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-delivery_user} -d deliveries_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend
+    restart: unless-stopped
+
+  supplier-db:
+    image: postgres:16-alpine
+    container_name: supplier-db
+    environment:
+      POSTGRES_USER: ${DB_USER:-supplier_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-supplier_pass}
+      POSTGRES_DB: suppliers_db
+    ports:
+      - "5435:5432"
+    volumes:
+      - supplier_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-supplier_user} -d suppliers_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
       - backend
     restart: unless-stopped
@@ -54,6 +93,8 @@ services:
         condition: service_started
       delivery-service:
         condition: service_started
+      supplier-service:
+        condition: service_started
     restart: unless-stopped
 
   # ===================== Order Service =====================
@@ -63,12 +104,13 @@ services:
       dockerfile: order-service/Dockerfile
     container_name: order-service
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/darkstore
+      DB_URL: jdbc:postgresql://order-db:5432/orders_db
       DB_USERNAME: ${DB_USER:-admin}
       DB_PASSWORD: ${DB_PASSWORD:-admin}
       SERVER_INSTANCE_ID: order-service
+      SUPPLIER_SERVICE_URL: http://supplier-service:8083
     depends_on:
-      postgres:
+      order-db:
         condition: service_healthy
     networks:
       - backend
@@ -81,23 +123,41 @@ services:
       dockerfile: delivery-service/Dockerfile
     container_name: delivery-service
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/darkstore
+      DB_URL: jdbc:postgresql://delivery-db:5432/deliveries_db
       DB_USERNAME: ${DB_USER:-admin}
       DB_PASSWORD: ${DB_PASSWORD:-admin}
       ORDER_SERVICE_URL: http://order-service:8081
       INSTANCE_ID: delivery-service
     depends_on:
-      postgres:
+      delivery-db:
         condition: service_healthy
-      order-service:
-        condition: service_started
+    networks:
+      - backend
+    restart: unless-stopped
+
+  # ===================== Supplier Service =====================
+  supplier-service:
+    build:
+      context: .
+      dockerfile: supplier-service/Dockerfile
+    container_name: supplier-service
+    environment:
+      DB_URL: jdbc:postgresql://supplier-db:5432/suppliers_db
+      DB_USERNAME: ${DB_USER:-admin}
+      DB_PASSWORD: ${DB_PASSWORD:-admin}
+      INSTANCE_ID: supplier-service
+    depends_on:
+      supplier-db:
+        condition: service_healthy
     networks:
       - backend
     restart: unless-stopped
 
 # ===================== Volumes =====================
 volumes:
-  postgres_data:
+  order_db_data:
+  delivery_db_data:
+  supplier_db_data:
 
 # ===================== Networks =====================
 networks:
