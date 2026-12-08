@@ -35,6 +35,19 @@ services:
       - ./traefik-config/traefik-dynamic.yaml:/etc/traefik/config/traefik-dynamic.yaml:ro
     networks:
       - frontend
+    depends_on:
+      api-gateway:
+        condition: service_started
+    restart: unless-stopped
+
+  # ===================== API Gateway =====================
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    container_name: api-gateway
+    networks:
+      - frontend
       - backend
     depends_on:
       order-service:
@@ -58,7 +71,6 @@ services:
       postgres:
         condition: service_healthy
     networks:
-      - frontend
       - backend
     restart: unless-stopped
 
@@ -80,7 +92,6 @@ services:
       order-service:
         condition: service_started
     networks:
-      - frontend
       - backend
     restart: unless-stopped
 

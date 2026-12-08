@@ -19,12 +19,14 @@
     <description>Multi-module project: Order Service + Delivery Service</description>
 
     <modules>
-        <module>order-service</module>
+        <module>api-gateway</module>
         <module>delivery-service</module>
+        <module>order-service</module>
     </modules>
 
     <properties>
         <java.version>21</java.version>
+        <spring-cloud.version>2023.0.2</spring-cloud.version>
         <springdoc.version>2.2.0</springdoc.version>
         <lombok.version>1.18.40</lombok.version>
         <postgresql.version>42.7.3</postgresql.version>
@@ -32,6 +34,14 @@
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
             <dependency>
                 <groupId>org.springdoc</groupId>
                 <artifactId>springdoc-openapi-starter-webflux-ui</artifactId>

@@ -1,24 +1,13 @@
 http:
   routers:
-    order-service-router:
-      rule: "PathPrefix(`/api/orders`)"
+    api-gateway-router:
+      rule: "PathPrefix(`/api`)"
       entryPoints:
         - web
-      service: order-service-svc
-
-    delivery-service-router:
-      rule: "PathPrefix(`/api/deliveries`)"
-      entryPoints:
-        - web
-      service: delivery-service-svc
+      service: api-gateway-svc
 
   services:
-    order-service-svc:
+    api-gateway-svc:
       loadBalancer:
         servers:
-          - url: http://order-service:8081
-
-    delivery-service-svc:
-      loadBalancer:
-        servers:
-          - url: http://delivery-service:8082
+          - url: http://api-gateway:8080
