@@ -14,8 +14,9 @@ public class SupplierClient {
 
     private final RestClient restClient;
 
-    public SupplierClient(@Value("${supplier.service.url}") String supplierServiceUrl) {
-        this.restClient = RestClient.builder()
+    public SupplierClient(RestClient.Builder builder, 
+                          @Value("${supplier.service.url}") String supplierServiceUrl) {
+        this.restClient = builder
                 .baseUrl(supplierServiceUrl)
                 .build();
     }

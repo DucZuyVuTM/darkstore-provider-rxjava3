@@ -7,6 +7,8 @@ import com.sbt.bcamp.supplier.entity.Supplier;
 import com.sbt.bcamp.supplier.repository.GoodRepository;
 import com.sbt.bcamp.supplier.repository.SupplierRepository;
 
+import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -15,6 +17,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
+@Slf4j
 @Service
 public class SupplierService {
 
@@ -27,7 +30,9 @@ public class SupplierService {
     }
 
     public Flux<Supplier> getAllSuppliers() {
-        return Flux.fromIterable(supplierRepository.findAll())
+        return Mono.fromCallable(supplierRepository::findAll)
+                .subscribeOn(Schedulers.boundedElastic())
+                .flatMapMany(Flux::fromIterable)
                 .filter(s -> s.getName() != null);
     }
 
@@ -70,7 +75,9 @@ public class SupplierService {
     // === Goods ===
 
     public Flux<Good> getAllGoods() {
-        return Flux.fromIterable(goodRepository.findAll())
+        return Mono.fromCallable(goodRepository::findAll)
+                .subscribeOn(Schedulers.boundedElastic())
+                .flatMapMany(Flux::fromIterable)
                 .filter(g -> g.getName() != null);
     }
 
@@ -130,8 +137,7 @@ public class SupplierService {
     public boolean checkStock(Long goodId, int quantity) {
         return goodRepository.findById(goodId).map(good -> {
             boolean available = good.getStockQuantity() >= quantity;
-            System.out.println("Check stock for goodId=" + goodId + ", requested=" + quantity
-                    + ", available=" + available);
+            log.info("Check stock for goodId={}, requested={}, available={}", goodId, quantity, available);
             return available;
         }).orElse(false);
     }

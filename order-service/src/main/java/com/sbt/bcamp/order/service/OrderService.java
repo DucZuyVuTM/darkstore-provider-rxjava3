@@ -7,6 +7,7 @@ import com.sbt.bcamp.order.entity.GoodsList;
 import com.sbt.bcamp.order.entity.Order;
 import com.sbt.bcamp.order.repository.GoodsListRepository;
 import com.sbt.bcamp.order.repository.OrderRepository;
+import io.micrometer.tracing.Tracer;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
@@ -24,6 +25,7 @@ public class OrderService {
     private final GoodsListRepository goodsListRepository;
     private final SupplierClient supplierClient;
     private final KafkaTemplate<String, String> kafkaTemplate;
+    private final Tracer tracer; 
 
     public List<Order> findAll() {
         List<Order> orders = new java.util.ArrayList<>();
@@ -62,6 +64,8 @@ public class OrderService {
         kafkaTemplate.send("order-created-topic",
                 String.valueOf(saved.getId()),
                 "OrderCreated:" + saved.getId());
+
+        System.out.println("My traceId is: " + tracer.currentSpan().context().traceId());
 
         return saved;
     }
