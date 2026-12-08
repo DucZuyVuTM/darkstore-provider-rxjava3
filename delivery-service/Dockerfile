@@ -3,7 +3,8 @@ WORKDIR /app
 COPY pom.xml .
 COPY delivery-service/pom.xml delivery-service/
 COPY delivery-service/src delivery-service/src
-RUN mvn -f delivery-service/pom.xml clean package -DskipTests
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn -f delivery-service/pom.xml clean package -DskipTests
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
