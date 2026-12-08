@@ -10,6 +10,7 @@ import com.sbt.bcamp.order.repository.OrderRepository;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -22,6 +23,7 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final GoodsListRepository goodsListRepository;
     private final SupplierClient supplierClient;
+    private final KafkaTemplate<String, String> kafkaTemplate;
 
     public List<Order> findAll() {
         List<Order> orders = new java.util.ArrayList<>();
@@ -51,12 +53,17 @@ public class OrderService {
         }
 
         Order order = new Order();
-        order.setId(request.id());
         order.setDarkstoreId(request.darkstoreId());
         order.setStatus(request.status());
         order.setCreatedAt(request.createdAt());
-        
-        return orderRepository.save(order);
+
+        Order saved = orderRepository.save(order);
+
+        kafkaTemplate.send("order-created-topic",
+                String.valueOf(saved.getId()),
+                "OrderCreated:" + saved.getId());
+
+        return saved;
     }
 
     public Order update(Order order) {
