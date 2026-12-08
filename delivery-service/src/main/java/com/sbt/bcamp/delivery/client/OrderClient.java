@@ -3,35 +3,24 @@ package com.sbt.bcamp.delivery.client;
 import com.sbt.bcamp.delivery.dto.OrderResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
+import org.springframework.web.reactive.function.client.WebClient;
+import reactor.core.publisher.Mono;
+import java.time.Duration;
 
 @Component
 public class OrderClient {
+    private final WebClient webClient;
 
-    private final RestClient restClient;
-
-    public OrderClient(@Value("${order.service.url:http://order-service:8081}") String orderServiceUrl) {
-        this.restClient = RestClient.builder()
-                .baseUrl(orderServiceUrl)
-                .build();
+    public OrderClient(WebClient.Builder builder, @Value("${order.service.url}") String url) {
+        this.webClient = builder.baseUrl(url).build();
     }
 
-    public OrderResponse getOrderById(Integer orderId) {
-        return restClient.get()
+    public Mono<OrderResponse> getOrder(Long orderId) {
+        return webClient.get()
                 .uri("/api/orders/{id}", orderId)
                 .retrieve()
-                .body(OrderResponse.class);
-    }
-
-    public boolean orderExists(Integer orderId) {
-        try {
-            restClient.get()
-                    .uri("/api/orders/{id}", orderId)
-                    .retrieve()
-                    .toBodilessEntity();
-            return true;
-        } catch (Exception e) {
-            return false;
-        }
+                .bodyToMono(OrderResponse.class)
+                .timeout(Duration.ofSeconds(3))
+                .onErrorResume(e -> Mono.empty());
     }
 }

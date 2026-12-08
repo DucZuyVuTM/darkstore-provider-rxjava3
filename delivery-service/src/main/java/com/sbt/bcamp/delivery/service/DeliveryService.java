@@ -1,84 +1,109 @@
 package com.sbt.bcamp.delivery.service;
 
 import com.sbt.bcamp.delivery.client.OrderClient;
-import com.sbt.bcamp.delivery.dto.OrderResponse;
+import com.sbt.bcamp.delivery.dto.DeliveryRequest;
 import com.sbt.bcamp.delivery.entity.Delivery;
 import com.sbt.bcamp.delivery.entity.DeliveryStatus;
 import com.sbt.bcamp.delivery.repository.DeliveryRepository;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+import reactor.core.publisher.Sinks;
+import reactor.core.scheduler.Schedulers;
 
-@Slf4j
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 @Service
-@RequiredArgsConstructor
 public class DeliveryService {
 
-    private final DeliveryRepository deliveryRepository;
+    private final DeliveryRepository repository;
     private final OrderClient orderClient;
 
-    @Value("${server.instance.id:delivery-service-1}")
-    private String instanceId;
+    private final Map<Long, Sinks.Many<DeliveryStatus>> statusSinks = new ConcurrentHashMap<>();
 
-    public List<Delivery> findAll() {
-        List<Delivery> deliveries = new ArrayList<>();
-        deliveryRepository.findAll().forEach(deliveries::add);
-        return deliveries;
+    public DeliveryService(DeliveryRepository repository, OrderClient orderClient) {
+        this.repository = repository;
+        this.orderClient = orderClient;
     }
 
-    public Delivery findById(Integer id) {
-        return deliveryRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Delivery not found with id: " + id));
+    public Flux<Delivery> getAllDeliveries() {
+        return Mono.fromCallable(repository::findAll)
+                .subscribeOn(Schedulers.boundedElastic())
+                .flatMapMany(Flux::fromIterable)
+                .filter(d -> d.getStatus() != null);
     }
 
-    public List<Delivery> findByOrderId(Integer orderId) {
-        return deliveryRepository.findByOrderId(orderId);
+    public Mono<Delivery> getDeliveryById(Long id) {
+        return Mono.fromCallable(() -> repository.findById(id))
+                .subscribeOn(Schedulers.boundedElastic())
+                .flatMap(opt -> opt.map(Mono::just).orElseGet(Mono::empty))
+                .switchIfEmpty(Mono.error(new RuntimeException("Delivery not found")))
+                .onErrorResume(e -> e.getMessage().equals("Delivery not found") 
+                        ? Mono.error(e) 
+                        : Mono.error(new RuntimeException("Database error")));
     }
 
-    public Delivery create(Delivery delivery) {
-        // Validate that the order exists by calling Order Service
-        if (!orderClient.orderExists(delivery.getOrderId())) {
-            throw new RuntimeException(
-                    "Order not found with id: " + delivery.getOrderId() +
-                    ". Cannot create delivery for non-existent order.");
+    public Mono<Delivery> createDelivery(DeliveryRequest request) {
+        // Gọi order-service để kiểm tra
+        return orderClient.getOrder(request.orderId())
+                .switchIfEmpty(Mono.error(new RuntimeException("Order not found")))
+                .flatMap(order -> {
+                    Delivery delivery = new Delivery();
+                    delivery.setOrderId(order.id());
+                    delivery.setAddress(request.address());
+                    delivery.setDeliveryDateTime(request.deliveryDateTime());
+                    delivery.setStatus(DeliveryStatus.CREATED);
+
+                    return Mono.fromCallable(() -> repository.save(delivery))
+                            .subscribeOn(Schedulers.boundedElastic());
+                })
+                .doOnNext(saved -> emitStatus(saved.getId(), saved.getStatus()));
+    }
+
+    public Mono<Delivery> updateStatus(Long id, DeliveryStatus newStatus) {
+        return Mono.fromCallable(() -> repository.findById(id))
+                .subscribeOn(Schedulers.boundedElastic())
+                .flatMap(opt -> opt.map(Mono::just).orElseGet(Mono::empty))
+                .switchIfEmpty(Mono.error(
+                        new ResponseStatusException(HttpStatus.NOT_FOUND, "Delivery not found")))
+                .flatMap(delivery -> {
+                    delivery.setStatus(newStatus);
+                    return Mono.fromCallable(() -> repository.save(delivery))
+                            .subscribeOn(Schedulers.boundedElastic());
+                })
+                .doOnNext(saved -> emitStatus(saved.getId(), saved.getStatus()));
+    }
+
+    public Mono<Void> deleteDelivery(Long id) {
+        return Mono.fromRunnable(() -> repository.deleteById(id))
+                .subscribeOn(Schedulers.boundedElastic())
+                .then();
+    }
+
+    // === SSE ===
+    public Flux<DeliveryStatus> streamStatus(Long id) {
+        System.out.println("SSE Client connecting for id: " + id);
+
+        Sinks.Many<DeliveryStatus> sink = statusSinks.computeIfAbsent(id,
+                k -> Sinks.many().replay().latest());
+
+        return sink.asFlux()
+                .doOnSubscribe(s -> System.out.println("SSE Subscribed for id: " + id))
+                .doOnCancel(() -> System.out.println("SSE Cancelled for id: " + id));
+    }
+
+    private void emitStatus(Long id, DeliveryStatus status) {
+        Sinks.Many<DeliveryStatus> sink = statusSinks.get(id);
+
+        System.out.println("EMIT status=" + status + " for id=" + id + ", sink exists=" + (sink != null));
+
+        if (sink != null) {
+            sink.tryEmitNext(status);
         }
-
-        // Fetch order details from Order Service
-        try {
-            OrderResponse order = orderClient.getOrderById(delivery.getOrderId());
-            log.info("Created delivery for order {}: {}", delivery.getOrderId(), order);
-        } catch (Exception e) {
-            log.warn("Could not fetch order details for order {}: {}", delivery.getOrderId(), e.getMessage());
-        }
-
-        if (delivery.getStatus() == null) {
-            delivery.setStatus(DeliveryStatus.PENDING);
-        }
-        if (delivery.getDeliveryDatetime() == null) {
-            delivery.setDeliveryDatetime(LocalDateTime.now().plusDays(1));
-        }
-
-        return deliveryRepository.save(delivery);
-    }
-
-    public Delivery update(Delivery delivery) {
-        findById(delivery.getId());
-        return deliveryRepository.save(delivery);
-    }
-
-    public void delete(Integer id) {
-        if (!deliveryRepository.existsById(id)) {
-            throw new RuntimeException("Delivery not found with id: " + id);
-        }
-        deliveryRepository.deleteById(id);
-    }
-
-    public String getInstanceId() {
-        return instanceId;
     }
 }

@@ -4,28 +4,22 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
 import java.time.LocalDateTime;
 
 @Data
-@AllArgsConstructor
 @NoArgsConstructor
+@AllArgsConstructor
 @Entity
-@Table(name = "delivery")
+@Table(name = "deliveries")
 public class Delivery {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Integer id;
+    private Long id;
 
-    @Column(name = "order_id", nullable = false)
-    private Integer orderId;
+    private Long orderId;
+    private String address;
+    private LocalDateTime deliveryDateTime;
 
-    @Column(name = "delivery_datetime")
-    private LocalDateTime deliveryDatetime;
-
-    @Column(name = "status", nullable = false)
     @Enumerated(EnumType.STRING)
     private DeliveryStatus status;
 }

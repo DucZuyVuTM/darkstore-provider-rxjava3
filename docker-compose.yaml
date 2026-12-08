@@ -37,27 +37,23 @@ services:
       - frontend
       - backend
     depends_on:
-      order-service-1:
+      order-service:
         condition: service_started
-      order-service-2:
-        condition: service_started
-      delivery-service-1:
-        condition: service_started
-      delivery-service-2:
+      delivery-service:
         condition: service_started
     restart: unless-stopped
 
-  # ===================== Order Service (2 instances for load balancing) =====================
-  order-service-1:
+  # ===================== Order Service =====================
+  order-service:
     build:
       context: .
       dockerfile: order-service/Dockerfile
-    container_name: order-service-1
+    container_name: order-service
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/darkstore
       DB_USERNAME: ${DB_USER:-admin}
       DB_PASSWORD: ${DB_PASSWORD:-admin}
-      SERVER_INSTANCE_ID: order-service-1
+      SERVER_INSTANCE_ID: order-service
     depends_on:
       postgres:
         condition: service_healthy
@@ -66,65 +62,22 @@ services:
       - backend
     restart: unless-stopped
 
-  order-service-2:
-    build:
-      context: .
-      dockerfile: order-service/Dockerfile
-    container_name: order-service-2
-    environment:
-      DB_URL: jdbc:postgresql://postgres:5432/darkstore
-      DB_USERNAME: ${DB_USER:-admin}
-      DB_PASSWORD: ${DB_PASSWORD:-admin}
-      SERVER_INSTANCE_ID: order-service-2
-    depends_on:
-      postgres:
-        condition: service_healthy
-    networks:
-      - frontend
-      - backend
-    restart: unless-stopped
-
-  # ===================== Delivery Service (2 instances for load balancing) =====================
-  delivery-service-1:
+  # ===================== Delivery Service =====================
+  delivery-service:
     build:
       context: .
       dockerfile: delivery-service/Dockerfile
-    container_name: delivery-service-1
+    container_name: delivery-service
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/darkstore
       DB_USERNAME: ${DB_USER:-admin}
       DB_PASSWORD: ${DB_PASSWORD:-admin}
       ORDER_SERVICE_URL: http://order-service:8081
-      INSTANCE_ID: delivery-service-1
+      INSTANCE_ID: delivery-service
     depends_on:
       postgres:
         condition: service_healthy
-      order-service-1:
-        condition: service_started
-      order-service-2:
-        condition: service_started
-    networks:
-      - frontend
-      - backend
-    restart: unless-stopped
-
-  delivery-service-2:
-    build:
-      context: .
-      dockerfile: delivery-service/Dockerfile
-    container_name: delivery-service-2
-    environment:
-      DB_URL: jdbc:postgresql://postgres:5432/darkstore
-      DB_USERNAME: ${DB_USER:-admin}
-      DB_PASSWORD: ${DB_PASSWORD:-admin}
-      ORDER_SERVICE_URL: http://order-service:8081
-      INSTANCE_ID: delivery-service-2
-    depends_on:
-      postgres:
-        condition: service_healthy
-      order-service-1:
-        condition: service_started
-      order-service-2:
+      order-service:
         condition: service_started
     networks:
       - frontend

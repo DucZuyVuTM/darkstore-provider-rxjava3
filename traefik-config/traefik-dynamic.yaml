@@ -16,11 +16,9 @@ http:
     order-service-svc:
       loadBalancer:
         servers:
-          - url: http://order-service-1:8081
-          - url: http://order-service-2:8081
+          - url: http://order-service:8081
 
     delivery-service-svc:
       loadBalancer:
         servers:
-          - url: http://delivery-service-1:8082
-          - url: http://delivery-service-2:8082
+          - url: http://delivery-service:8082

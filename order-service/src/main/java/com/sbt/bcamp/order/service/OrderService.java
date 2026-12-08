@@ -55,7 +55,6 @@ public class OrderService {
     // --- GoodsList operations ---
 
     public List<GoodsList> getGoodsByOrderId(Integer orderId) {
-        Order order = findById(orderId);
         return goodsListRepository.findByOrderId(orderId);
     }
 
