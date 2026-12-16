@@ -1,0 +1,367 @@
+{
+  "$schema": "https://www.krakend.io/schema/v3.json",
+  "version": 3,
+  "name": "darkstore-gateway",
+  "port": 8080,
+  "timeout": "10s",
+  "cache_ttl": "0s",
+  "endpoints": [
+    {
+      "endpoint": "/api/auth/register",
+      "method": "POST",
+      "backend": [
+        {
+          "host": ["http://auth-service:8084"],
+          "url_pattern": "/api/auth/register",
+          "method": "POST"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/auth/login",
+      "method": "POST",
+      "backend": [
+        {
+          "host": ["http://auth-service:8084"],
+          "url_pattern": "/api/auth/login",
+          "method": "POST"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/auth/refresh",
+      "method": "POST",
+      "backend": [
+        {
+          "host": ["http://auth-service:8084"],
+          "url_pattern": "/api/auth/refresh",
+          "method": "POST"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/auth/logout",
+      "method": "POST",
+      "backend": [
+        {
+          "host": ["http://auth-service:8084"],
+          "url_pattern": "/api/auth/logout",
+          "method": "POST"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/orders",
+      "method": "GET",
+      "backend": [
+        {
+          "host": ["http://order-service:8081"],
+          "url_pattern": "/api/orders",
+          "method": "GET",
+          "is_collection": true
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/orders/{orderId}",
+      "method": "GET",
+      "backend": [
+        {
+          "host": ["http://order-service:8081"],
+          "url_pattern": "/api/orders/{orderId}",
+          "method": "GET"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/orders",
+      "method": "POST",
+      "backend": [
+        {
+          "host": ["http://order-service:8081"],
+          "url_pattern": "/api/orders",
+          "method": "POST"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/orders/{orderId}",
+      "method": "PUT",
+      "backend": [
+        {
+          "host": ["http://order-service:8081"],
+          "url_pattern": "/api/orders/{orderId}",
+          "method": "PUT"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/orders/{orderId}",
+      "method": "DELETE",
+      "backend": [
+        {
+          "host": ["http://order-service:8081"],
+          "url_pattern": "/api/orders/{orderId}",
+          "method": "DELETE"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/orders/{orderId}/goods",
+      "method": "GET",
+      "backend": [
+        {
+          "host": ["http://order-service:8081"],
+          "url_pattern": "/api/orders/{orderId}/goods",
+          "method": "GET",
+          "is_collection": true
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/orders/{orderId}/goods/{goodsId}",
+      "method": "GET",
+      "backend": [
+        {
+          "host": ["http://order-service:8081"],
+          "url_pattern": "/api/orders/{orderId}/goods/{goodsId}",
+          "method": "GET"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/orders/{orderId}/goods",
+      "method": "POST",
+      "backend": [
+        {
+          "host": ["http://order-service:8081"],
+          "url_pattern": "/api/orders/{orderId}/goods",
+          "method": "POST"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/orders/{orderId}/goods/{goodsId}",
+      "method": "PUT",
+      "backend": [
+        {
+          "host": ["http://order-service:8081"],
+          "url_pattern": "/api/orders/{orderId}/goods/{goodsId}",
+          "method": "PUT"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/orders/{orderId}/goods/{goodsId}",
+      "method": "DELETE",
+      "backend": [
+        {
+          "host": ["http://order-service:8081"],
+          "url_pattern": "/api/orders/{orderId}/goods/{goodsId}",
+          "method": "DELETE"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/orders/health/instance",
+      "method": "GET",
+      "backend": [
+        {
+          "host": ["http://order-service:8081"],
+          "url_pattern": "/api/orders/health/instance",
+          "method": "GET"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/deliveries",
+      "method": "GET",
+      "backend": [
+        {
+          "host": ["http://delivery-service:8082"],
+          "url_pattern": "/api/deliveries",
+          "method": "GET",
+          "is_collection": true
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/deliveries/{deliveryId}",
+      "method": "GET",
+      "backend": [
+        {
+          "host": ["http://delivery-service:8082"],
+          "url_pattern": "/api/deliveries/{deliveryId}",
+          "method": "GET"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/deliveries",
+      "method": "POST",
+      "backend": [
+        {
+          "host": ["http://delivery-service:8082"],
+          "url_pattern": "/api/deliveries",
+          "method": "POST"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/deliveries/{deliveryId}/status",
+      "method": "PUT",
+      "backend": [
+        {
+          "host": ["http://delivery-service:8082"],
+          "url_pattern": "/api/deliveries/{deliveryId}/status",
+          "method": "PUT"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/deliveries/{deliveryId}",
+      "method": "DELETE",
+      "backend": [
+        {
+          "host": ["http://delivery-service:8082"],
+          "url_pattern": "/api/deliveries/{deliveryId}",
+          "method": "DELETE"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/deliveries/{deliveryId}/stream",
+      "method": "GET",
+      "backend": [
+        {
+          "host": ["http://delivery-service:8082"],
+          "url_pattern": "/api/deliveries/{deliveryId}/stream",
+          "method": "GET"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/suppliers",
+      "method": "GET",
+      "backend": [
+        {
+          "host": ["http://supplier-service:8083"],
+          "url_pattern": "/api/suppliers",
+          "method": "GET",
+          "is_collection": true
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/suppliers/{supplierId}",
+      "method": "GET",
+      "backend": [
+        {
+          "host": ["http://supplier-service:8083"],
+          "url_pattern": "/api/suppliers/{supplierId}",
+          "method": "GET"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/suppliers",
+      "method": "POST",
+      "backend": [
+        {
+          "host": ["http://supplier-service:8083"],
+          "url_pattern": "/api/suppliers",
+          "method": "POST"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/suppliers/{supplierId}",
+      "method": "PUT",
+      "backend": [
+        {
+          "host": ["http://supplier-service:8083"],
+          "url_pattern": "/api/suppliers/{supplierId}",
+          "method": "PUT"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/suppliers/{supplierId}",
+      "method": "DELETE",
+      "backend": [
+        {
+          "host": ["http://supplier-service:8083"],
+          "url_pattern": "/api/suppliers/{supplierId}",
+          "method": "DELETE"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/suppliers/goods",
+      "method": "GET",
+      "backend": [
+        {
+          "host": ["http://supplier-service:8083"],
+          "url_pattern": "/api/suppliers/goods",
+          "method": "GET",
+          "is_collection": true
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/suppliers/goods",
+      "method": "POST",
+      "backend": [
+        {
+          "host": ["http://supplier-service:8083"],
+          "url_pattern": "/api/suppliers/goods",
+          "method": "POST"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/suppliers/goods/{goodsId}",
+      "method": "GET",
+      "backend": [
+        {
+          "host": ["http://supplier-service:8083"],
+          "url_pattern": "/api/suppliers/goods/{goodsId}",
+          "method": "GET"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/suppliers/goods/{goodsId}",
+      "method": "PUT",
+      "backend": [
+        {
+          "host": ["http://supplier-service:8083"],
+          "url_pattern": "/api/suppliers/goods/{goodsId}",
+          "method": "PUT"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/suppliers/goods/{goodsId}",
+      "method": "DELETE",
+      "backend": [
+        {
+          "host": ["http://supplier-service:8083"],
+          "url_pattern": "/api/suppliers/goods/{goodsId}",
+          "method": "DELETE"
+        }
+      ]
+    },
+    {
+      "endpoint": "/api/suppliers/goods/{goodsId}/check-stock",
+      "method": "GET",
+      "backend": [
+        {
+          "host": ["http://supplier-service:8083"],
+          "url_pattern": "/api/suppliers/goods/{goodsId}/check-stock",
+          "method": "GET"
+        }
+      ]
+    }
+  ]
+}
