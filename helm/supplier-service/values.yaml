@@ -1,0 +1,49 @@
+replicaCount: 2
+
+image:
+  repository: darkstore/supplier-service
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 8083
+
+resources:
+  limits:
+    cpu: "500m"
+    memory: "512Mi"
+  requests:
+    cpu: "250m"
+    memory: "256Mi"
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 60
+  targetMemoryUtilizationPercentage: 80
+
+probes:
+  liveness:
+    path: /actuator/health/liveness
+    port: 8083
+    initialDelaySeconds: 30
+    periodSeconds: 10
+  readiness:
+    path: /actuator/health/readiness
+    port: 8083
+    initialDelaySeconds: 20
+    periodSeconds: 5
+  startup:
+    path: /actuator/health/startup
+    port: 8083
+    initialDelaySeconds: 60
+    periodSeconds: 10
+    failureThreshold: 30
+
+env:
+  DB_URL: "jdbc:postgresql://supplier-db:5432/suppliers_db"
+  DB_USERNAME: "supplier_user"
+  DB_PASSWORD: "supplier_pass"
+  KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"

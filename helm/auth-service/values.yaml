@@ -1,0 +1,53 @@
+replicaCount: 2
+
+image:
+  repository: darkstore/auth-service
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 8084
+
+resources:
+  limits:
+    cpu: "500m"
+    memory: "512Mi"
+  requests:
+    cpu: "250m"
+    memory: "256Mi"
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 60
+  targetMemoryUtilizationPercentage: 80
+
+probes:
+  liveness:
+    path: /actuator/health/liveness
+    port: 8084
+    initialDelaySeconds: 30
+    periodSeconds: 10
+  readiness:
+    path: /actuator/health/readiness
+    port: 8084
+    initialDelaySeconds: 20
+    periodSeconds: 5
+  startup:
+    path: /actuator/health/startup
+    port: 8084
+    initialDelaySeconds: 60
+    periodSeconds: 10
+    failureThreshold: 30
+
+env:
+  DB_URL: "jdbc:postgresql://auth-db:5432/auth_db"
+  DB_USERNAME: "auth_user"
+  DB_PASSWORD: "auth_pass"
+  REDIS_HOST: "redis"
+  REDIS_PORT: "6379"
+  JWT_SECRET: "change-me-in-prod-please-use-at-least-32-bytes-for-security"
+  JWT_ACCESS_TTL_SECONDS: "900"
+  JWT_REFRESH_TTL_SECONDS: "604800"
