@@ -1,0 +1,9 @@
+config:
+  datasource:
+    host: supplier-db
+    user: monitoring
+    password: monitoring_pass
+    database: suppliers_db
+    sslmode: disable
+serviceMonitor:
+  enabled: true

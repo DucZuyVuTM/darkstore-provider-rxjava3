@@ -1,0 +1,9 @@
+config:
+  datasource:
+    host: order-db
+    user: monitoring
+    password: monitoring_pass
+    database: orders_db
+    sslmode: disable
+serviceMonitor:
+  enabled: true

@@ -1,0 +1,18 @@
+fullnameOverride: order-db
+auth:
+  username: order_user
+  password: order_pass
+  database: orders_db
+primary:
+  persistence: {enabled: true, size: 1Gi}
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {cpu: 500m, memory: 512Mi}
+  extendedConfiguration: |-
+    max_connections = 50
+  initdb:
+    scripts:
+      01-monitoring.sql: |
+        CREATE USER monitoring WITH PASSWORD 'monitoring_pass';
+        GRANT pg_monitor TO monitoring;
+        GRANT CONNECT ON DATABASE orders_db TO monitoring;

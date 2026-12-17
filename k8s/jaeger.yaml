@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jaeger
+spec:
+  selector:
+    matchLabels: {app: jaeger}
+  template:
+    metadata:
+      labels: {app: jaeger}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: jaeger
+          image: jaegertracing/all-in-one:1.50
+          ports:
+            - {containerPort: 16686, protocol: TCP}
+            - {containerPort: 4317, protocol: TCP}
+            - {containerPort: 4318, protocol: TCP}
+          env:
+            - {name: COLLECTOR_OTLP_ENABLED, value: "true"}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: jaeger
+spec:
+  selector: {app: jaeger}
+  ports:
+    - {name: p16686-tcp, port: 16686, targetPort: 16686, protocol: TCP}
+    - {name: p4317-tcp, port: 4317, targetPort: 4317, protocol: TCP}
+    - {name: p4318-tcp, port: 4318, targetPort: 4318, protocol: TCP}

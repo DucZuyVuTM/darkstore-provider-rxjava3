@@ -1,6 +1,0 @@
-apiVersion: v2
-name: supplier-service
-description: Helm chart for Supplier Service
-type: application
-version: 1.0.0
-appVersion: "1.0.0"

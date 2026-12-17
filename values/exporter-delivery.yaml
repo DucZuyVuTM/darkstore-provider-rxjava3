@@ -1,0 +1,9 @@
+config:
+  datasource:
+    host: delivery-db
+    user: monitoring
+    password: monitoring_pass
+    database: deliveries_db
+    sslmode: disable
+serviceMonitor:
+  enabled: true

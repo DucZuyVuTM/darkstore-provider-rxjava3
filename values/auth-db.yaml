@@ -1,0 +1,18 @@
+fullnameOverride: auth-db
+auth:
+  username: auth_user
+  password: auth_pass
+  database: auth_db
+primary:
+  persistence: {enabled: true, size: 1Gi}
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {cpu: 500m, memory: 512Mi}
+  extendedConfiguration: |-
+    max_connections = 50
+  initdb:
+    scripts:
+      01-monitoring.sql: |
+        CREATE USER monitoring WITH PASSWORD 'monitoring_pass';
+        GRANT pg_monitor TO monitoring;
+        GRANT CONNECT ON DATABASE auth_db TO monitoring;

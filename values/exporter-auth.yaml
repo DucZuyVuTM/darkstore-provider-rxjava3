@@ -1,0 +1,9 @@
+config:
+  datasource:
+    host: auth-db
+    user: monitoring
+    password: monitoring_pass
+    database: auth_db
+    sslmode: disable
+serviceMonitor:
+  enabled: true
